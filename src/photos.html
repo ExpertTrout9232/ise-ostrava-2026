@@ -301,7 +301,12 @@
       >
         <div class="grid h-full grid-rows-[auto_1fr_auto] gap-3 md:gap-5">
           <div class="flex items-center justify-between">
-            <p class="text-[14px]/[20px] text-white/75" id="photo-viewer-count" aria-live="polite"></p>
+            <div class="flex min-w-0 items-center gap-3">
+              <p class="text-[14px]/[20px] text-white/75" id="photo-viewer-count" aria-live="polite"></p>
+              <p class="hidden text-[12px]/[18px] text-white/60" id="photo-viewer-pan-hint" aria-hidden="true">
+                Drag to pan, click photo to fit
+              </p>
+            </div>
             <button
               class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition-colors hover:bg-[#00B497] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               id="photo-viewer-close"
@@ -326,12 +331,20 @@
               </svg>
             </button>
 
-            <img
-              class="max-h-full max-w-full select-none object-contain"
-              id="photo-viewer-image"
-              alt=""
-              draggable="false"
-            />
+            <button
+              class="photo-viewer-image-button block max-h-full max-w-full cursor-zoom-in border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              id="photo-viewer-zoom"
+              type="button"
+              aria-label="Zoom photo"
+              aria-pressed="false"
+            >
+              <img
+                class="block max-h-[68dvh] max-w-[72vw] select-none object-contain"
+                id="photo-viewer-image"
+                alt=""
+                draggable="false"
+              />
+            </button>
 
             <button
               class="absolute top-1/2 right-1 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/50 text-white transition-colors hover:bg-[#00B497] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:right-5 md:h-14 md:w-14"

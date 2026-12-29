@@ -39,6 +39,7 @@ const initMobileMenu = () => {
 };
 
 const initPhotoViewer = () => {
+  const PHOTO_ZOOM_SCALE = 3;
   const viewer = document.getElementById("photo-viewer");
 
   if (!(viewer instanceof HTMLDialogElement)) {
@@ -47,6 +48,8 @@ const initPhotoViewer = () => {
 
   const triggers = Array.from(document.querySelectorAll("[data-photo-trigger]"));
   const viewerImage = viewer.querySelector("#photo-viewer-image");
+  const zoomButton = viewer.querySelector("#photo-viewer-zoom");
+  const panHint = viewer.querySelector("#photo-viewer-pan-hint");
   const caption = viewer.querySelector("#photo-viewer-caption");
   const counter = viewer.querySelector("#photo-viewer-count");
   const closeButton = viewer.querySelector("#photo-viewer-close");
@@ -54,7 +57,17 @@ const initPhotoViewer = () => {
   const nextButton = viewer.querySelector("#photo-viewer-next");
   const stage = viewer.querySelector("[data-photo-stage]");
 
-  if (!viewerImage || !caption || !counter || !closeButton || !previousButton || !nextButton || !stage) {
+  if (
+    !viewerImage ||
+    !zoomButton ||
+    !panHint ||
+    !caption ||
+    !counter ||
+    !closeButton ||
+    !previousButton ||
+    !nextButton ||
+    !stage
+  ) {
     return;
   }
 
@@ -78,11 +91,31 @@ const initPhotoViewer = () => {
   let activeIndex = 0;
   let lastTrigger = null;
   let touchStart = null;
+  let panX = 0;
+  let panY = 0;
+  let panStart = null;
+  let suppressZoomClick = false;
+
+  const setPan = (x, y) => {
+    panX = x;
+    panY = y;
+    zoomButton.style.setProperty("--photo-pan-x", `${panX}px`);
+    zoomButton.style.setProperty("--photo-pan-y", `${panY}px`);
+  };
+
+  const resetZoom = () => {
+    setPan(0, 0);
+    zoomButton.classList.remove("is-zoomed", "is-dragging");
+    zoomButton.setAttribute("aria-pressed", "false");
+    zoomButton.setAttribute("aria-label", "Zoom photo 3x");
+    panHint.classList.add("hidden");
+  };
 
   const showPhoto = (index) => {
     activeIndex = (index + photos.length) % photos.length;
     const photo = photos[activeIndex];
 
+    resetZoom();
     viewerImage.src = photo.image.currentSrc || photo.image.src;
     viewerImage.alt = photo.image.alt;
     caption.textContent = photo.caption;
@@ -100,6 +133,75 @@ const initPhotoViewer = () => {
 
   previousButton.addEventListener("click", () => showPhoto(activeIndex - 1));
   nextButton.addEventListener("click", () => showPhoto(activeIndex + 1));
+  zoomButton.addEventListener("click", () => {
+    if (suppressZoomClick) {
+      suppressZoomClick = false;
+      return;
+    }
+
+    const isZoomed = zoomButton.classList.toggle("is-zoomed");
+
+    setPan(0, 0);
+    zoomButton.setAttribute("aria-pressed", String(isZoomed));
+    zoomButton.setAttribute("aria-label", isZoomed ? "Return photo to fit view, or drag to explore" : "Zoom photo 3x");
+    panHint.classList.toggle("hidden", !isZoomed);
+  });
+
+  zoomButton.addEventListener("pointerdown", (event) => {
+    if (!zoomButton.classList.contains("is-zoomed") || event.button !== 0) {
+      return;
+    }
+
+    panStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, panX, panY, moved: false };
+    zoomButton.setPointerCapture(event.pointerId);
+    zoomButton.classList.add("is-dragging");
+    event.preventDefault();
+    event.stopPropagation();
+  });
+
+  zoomButton.addEventListener("pointermove", (event) => {
+    if (!panStart || event.pointerId !== panStart.pointerId) {
+      return;
+    }
+
+    const deltaX = event.clientX - panStart.x;
+    const deltaY = event.clientY - panStart.y;
+    const stageBounds = stage.getBoundingClientRect();
+    const maxPanX = Math.max(0, (zoomButton.offsetWidth * PHOTO_ZOOM_SCALE - stageBounds.width) / 2);
+    const maxPanY = Math.max(0, (zoomButton.offsetHeight * PHOTO_ZOOM_SCALE - stageBounds.height) / 2);
+
+    if (Math.abs(deltaX) > 4 || Math.abs(deltaY) > 4) {
+      panStart.moved = true;
+    }
+
+    setPan(
+      Math.max(-maxPanX, Math.min(maxPanX, panStart.panX + deltaX)),
+      Math.max(-maxPanY, Math.min(maxPanY, panStart.panY + deltaY)),
+    );
+    event.preventDefault();
+    event.stopPropagation();
+  });
+
+  zoomButton.addEventListener("pointerup", (event) => {
+    if (!panStart || event.pointerId !== panStart.pointerId) {
+      return;
+    }
+
+    if (zoomButton.hasPointerCapture(event.pointerId)) {
+      zoomButton.releasePointerCapture(event.pointerId);
+    }
+
+    suppressZoomClick = panStart.moved;
+    panStart = null;
+    zoomButton.classList.remove("is-dragging");
+    event.stopPropagation();
+  });
+
+  zoomButton.addEventListener("pointercancel", () => {
+    panStart = null;
+    zoomButton.classList.remove("is-dragging");
+  });
+
   closeButton.addEventListener("click", () => viewer.close());
 
   viewer.addEventListener("click", (event) => {

@@ -101,6 +101,31 @@
     background-color: rgb(0 0 0 / 92%);
   }
 
+  .photo-viewer-image-button {
+    --photo-pan-x: 0px;
+    --photo-pan-y: 0px;
+    touch-action: none;
+    transform: translate3d(var(--photo-pan-x), var(--photo-pan-y), 0) scale(1);
+    transition: transform 180ms ease;
+  }
+
+  .photo-viewer-image-button.is-zoomed {
+    z-index: 1;
+    cursor: grab;
+    transform: translate3d(var(--photo-pan-x), var(--photo-pan-y), 0) scale(3);
+  }
+
+  .photo-viewer-image-button.is-dragging {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .photo-viewer-image-button {
+      transition: none;
+    }
+  }
+
   .conference-closed-stamp {
     position: absolute;
     top: 50%;
