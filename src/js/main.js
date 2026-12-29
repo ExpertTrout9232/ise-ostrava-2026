@@ -38,6 +38,124 @@ const initMobileMenu = () => {
   overlay.addEventListener("click", closeMenu);
 };
 
+const initPhotoViewer = () => {
+  const viewer = document.getElementById("photo-viewer");
+
+  if (!(viewer instanceof HTMLDialogElement)) {
+    return;
+  }
+
+  const triggers = Array.from(document.querySelectorAll("[data-photo-trigger]"));
+  const viewerImage = viewer.querySelector("#photo-viewer-image");
+  const caption = viewer.querySelector("#photo-viewer-caption");
+  const counter = viewer.querySelector("#photo-viewer-count");
+  const closeButton = viewer.querySelector("#photo-viewer-close");
+  const previousButton = viewer.querySelector("#photo-viewer-prev");
+  const nextButton = viewer.querySelector("#photo-viewer-next");
+  const stage = viewer.querySelector("[data-photo-stage]");
+
+  if (!viewerImage || !caption || !counter || !closeButton || !previousButton || !nextButton || !stage) {
+    return;
+  }
+
+  const photos = triggers
+    .map((trigger) => {
+      const image = trigger.querySelector("img");
+      const figureCaption = trigger.closest("figure")?.querySelector("figcaption");
+
+      if (!image || !figureCaption) {
+        return null;
+      }
+
+      return { trigger, image, caption: figureCaption.textContent.trim() };
+    })
+    .filter((photo) => photo !== null);
+
+  if (photos.length === 0) {
+    return;
+  }
+
+  let activeIndex = 0;
+  let lastTrigger = null;
+  let touchStart = null;
+
+  const showPhoto = (index) => {
+    activeIndex = (index + photos.length) % photos.length;
+    const photo = photos[activeIndex];
+
+    viewerImage.src = photo.image.currentSrc || photo.image.src;
+    viewerImage.alt = photo.image.alt;
+    caption.textContent = photo.caption;
+    counter.textContent = `${activeIndex + 1} / ${photos.length}`;
+  };
+
+  triggers.forEach((trigger, index) => {
+    trigger.addEventListener("click", () => {
+      lastTrigger = trigger;
+      showPhoto(index);
+      viewer.showModal();
+      closeButton.focus({ preventScroll: true });
+    });
+  });
+
+  previousButton.addEventListener("click", () => showPhoto(activeIndex - 1));
+  nextButton.addEventListener("click", () => showPhoto(activeIndex + 1));
+  closeButton.addEventListener("click", () => viewer.close());
+
+  viewer.addEventListener("click", (event) => {
+    if (event.target === viewer) {
+      viewer.close();
+    }
+  });
+
+  viewer.addEventListener("close", () => {
+    lastTrigger?.focus({ preventScroll: true });
+  });
+
+  viewer.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      showPhoto(activeIndex + 1);
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      showPhoto(activeIndex - 1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      showPhoto(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      showPhoto(photos.length - 1);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      viewer.close();
+    }
+  });
+
+  stage.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch") {
+      touchStart = { x: event.clientX, y: event.clientY };
+    }
+  });
+
+  stage.addEventListener("pointerup", (event) => {
+    if (!touchStart) {
+      return;
+    }
+
+    const deltaX = event.clientX - touchStart.x;
+    const deltaY = event.clientY - touchStart.y;
+    touchStart = null;
+
+    if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      showPhoto(activeIndex + (deltaX < 0 ? 1 : -1));
+    }
+  });
+
+  stage.addEventListener("pointercancel", () => {
+    touchStart = null;
+  });
+};
+
 const getDismissedNotificationIds = () => {
   try {
     const rawDismissed = localStorage.getItem(DISMISSED_NOTIFICATIONS_STORAGE_KEY);
@@ -216,5 +334,6 @@ const initNotifications = async () => {
 
 document.addEventListener("DOMContentLoaded", () => {
   initMobileMenu();
+  initPhotoViewer();
   void initNotifications();
 });

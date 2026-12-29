@@ -97,6 +97,10 @@
     transform: translateY(10px);
   }
 
+  .photo-viewer::backdrop {
+    background-color: rgb(0 0 0 / 92%);
+  }
+
   .conference-closed-stamp {
     position: absolute;
     top: 50%;
